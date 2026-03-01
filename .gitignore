@@ -1,0 +1,16 @@
+# --- Virtual Environment ---
+# Exclude the entire virtual environment folder, which contains all installed libraries.
+venv/
+
+# --- Secrets ---
+# Crucially, ignore the .env file to keep your API key safe.
+.env
+
+# --- Python Cache ---
+# Ignore the temporary cache files that Python generates.
+__pycache__/
+*.pyc
+
+# --- VS Code specific ---
+# Ignore editor-specific configuration files.
+.vscode/

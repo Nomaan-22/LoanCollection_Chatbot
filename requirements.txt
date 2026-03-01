@@ -1,0 +1,6 @@
+flask
+pandas
+google-generativeai
+python-dotenv
+xgboost
+scikit-learn

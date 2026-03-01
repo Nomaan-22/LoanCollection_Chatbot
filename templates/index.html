@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TVS Credit - Live Chat Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }
+        .chat-container { max-width: 500px; margin: 30px auto; background: white; border-radius: 8px; box-shadow: 0 2px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; height: 90vh; }
+        .chat-header { background: #002c5f; color: white; padding: 15px; text-align: center; border-radius: 8px 8px 0 0; }
+        .chat-box { flex-grow: 1; padding: 20px; overflow-y: auto; }
+        .message { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .bot-message { align-items: flex-start; }
+        .user-message { align-items: flex-end; }
+        .message p { padding: 10px 15px; border-radius: 18px; max-width: 80%; color: white; line-height: 1.4; }
+        
+        /* Tone Styles */
+        .message p.tone-empathetic { background-color: #007bff; } /* Blue for helpful */
+        .message p.tone-direct { background-color: #6c757d; } /* Grey for neutral */
+        .message p.tone-assertive { background-color: #dc3545; } /* Red for urgent */
+        .message p.tone-standard { background-color: #28a745; } /* Green for good status */
+        .user-message p { background-color: #333; color: white; }
+        
+        .options-box { padding: 5px 15px; text-align: right; border-top: 1px solid #ddd; }
+        .options-box button { background: #007bff; color: white; border: none; padding: 8px 12px; margin: 5px; border-radius: 15px; cursor: pointer; transition: background-color 0.2s; }
+        .options-box button:hover { background-color: #0056b3; }
+        .input-container { border-top: 1px solid #ddd; padding: 10px; }
+        .input-box { display: flex; }
+        .input-box input { flex-grow: 1; border: 1px solid #ddd; padding: 10px; border-radius: 20px; outline: none; }
+        .input-box button { background: #002c5f; color: white; border: none; padding: 10px 15px; margin-left: 10px; border-radius: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header"><h3>TVS Credit AI Assistant</h3></div>
+        <div class="chat-box" id="chat-box">
+             <div class="message bot-message"><p class="tone-empathetic">Welcome! Please enter your CustomerID to begin.</p></div>
+        </div>
+        <div class="options-box" id="options-box"></div>
+        <div class="input-container" id="input-container">
+            <form id="chat-form" class="input-box">
+                <input type="text" id="message-input" placeholder="Enter message..." autocomplete="off">
+                <button type="submit">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const optionsBox = document.getElementById('options-box');
+        const messageInput = document.getElementById('message-input');
+        const chatForm = document.getElementById('chat-form');
+        let isChatStarted = false;
+
+        // --- Event Listener for the Send button ---
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const message = messageInput.value;
+            if (!message) return;
+            
+            if (!isChatStarted) {
+                startChat(message);
+            } else {
+                sendChoice(message);
+            }
+            messageInput.value = '';
+        });
+        // --- Core Functions for Chat Logic ---
+
+        function addMessage(text, sender, tone = 'standard') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            const p = document.createElement('p');
+            p.innerText = text;
+            if (sender === 'bot') {
+                p.className = `tone-${tone}`;
+            }
+            
+            messageDiv.appendChild(p);
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function displayOptions(options) {
+            optionsBox.innerHTML = '';
+            if (!options || options.length === 0) return;
+            
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.onclick = () => sendChoice(option);
+                optionsBox.appendChild(button);
+            });
+        }
+
+        async function startChat(customerId) {
+            addMessage(customerId, 'user');
+            isChatStarted = true;
+            
+            const response = await fetch('/start_chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customer_id: customerId })
+            });
+            const data = await response.json();
+            
+            setTimeout(() => { 
+                addMessage(data.text, 'bot', data.tone); 
+                displayOptions(data.options); 
+            }, 500);
+        }
+
+        async function sendChoice(choice) {
+            addMessage(choice, 'user');
+            optionsBox.innerHTML = ''; // Clear options after user makes a choice
+
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: choice.toLowerCase() })
+            });
+            const data = await response.json();
+            
+            setTimeout(() => { 
+                addMessage(data.text, 'bot', data.tone); 
+                displayOptions(data.options); 
+            }, 500);
+        }
+    </script>
+</body>
+</html>
